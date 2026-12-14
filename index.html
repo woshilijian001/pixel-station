@@ -2688,9 +2688,10 @@ const env={
  metrics(){const st=getComputedStyle(safe);return {w:innerWidth,h:innerHeight,top:parseFloat(st.top)||0,bottom:Math.max(typeof location!=="undefined"&&location.hostname==="mcp.edgeone.site"?54:0,parseFloat(st.bottom)||0),dpr:devicePixelRatio}},
  read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){}},
  write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
- // 演示广告：链接带 ?ad=1 时，网页也走完整激励流程（模拟广告层+倒计时）。
- // 正式变现仍以抖音端 SDK 为准，这里只用于体验与验收广告链路。
- hasAd:typeof location!=='undefined'&&/[?&]ad=1/.test(location.search),
+ // 演示广告：扫码版默认走完整激励流程（模拟广告层+倒计时），让四类广告触点
+ // （加车位/补提示/补重排/金戳）真正可见可触发，回应"每局没机会看广告"。
+ // ?ad=0 可关闭演示广告（纯免费体验/自动化测试用）；真变现以小游戏 SDK 为准。
+ hasAd:typeof location==='undefined'||!/[?&]ad=0/.test(location.search),
  reward(done){
   const old=document.getElementById('admask');if(old)old.remove()
   const mask=document.createElement('div');mask.id='admask'
