@@ -1273,6 +1273,7 @@ function start(env){
  const runners=crowd(g,(w,h)=>env.cache(w,h))
  const fx=festival(g,vehicle),mail=require('./post')(g)
  let ticketNo=1,via='',albumPage=0,island=0
+ const fleetKeys=Object.keys(VEHICLES).map(Number).sort((a,b)=>a-b)
  function backdrop(bg){
   painter(bg,theme).scenery(W/scale,H/scale)
   const {x,y,cell}=grid,size=cell*20
@@ -1348,7 +1349,7 @@ function start(env){
  let mode=data.active||'tour',spec,S,history,route,hint=-1,extra,shuffled,modal='',anim=null,buttons=[],notice='',until=0,waiting=false
  let scale,ox,oy,W,H,back,theme=-1,active=true,requested=false
  let passed=data.passed,audio=data.audio,bonus=data.bonus,day=data.day,combo,record,raw,assists,wave,stamp,peak,clean
- let mapPage=0,codeText='',guide=false,burst=0,pending=null
+ let mapPage=0,codeText='',guide=false,burst=0,pending=null,fleetPage=0,fleetBack=''
  const today=()=>T.today(),limit=()=>extra?6:5,score=()=>Math.max(0,raw-assists*50-(extra?150:0))
  const label=()=>mode==='tour'?'第 '+spec.n+' 关':mode==='endless'?'无尽 · '+wave+' 站':titles[mode]
  function save(){
@@ -2072,7 +2073,30 @@ function start(env){
   text('每关限 1 次提示，重试或换局不补发。',210,y+466,15,'#9e4818',null)
   text('连续装满得加分，提示、重排、撤回各扣 50 分。',210,y+490,13,ink,null)
   text('增加车位扣 150 分，得分最低为 0。',210,y+512,13,ink,null)
-  button(y+562,'明白了',()=>change('pause'))
+  button(y+562,'功能车图鉴  ›',()=>openFleet('help'),1,125,150)
+  button(y+562,'明白了',()=>change('pause'),1,295,150)
+ }
+ // 功能车图鉴：首次介绍卡看过一次就不再弹，这里提供常驻回看入口。
+ // 打开时优先定位到当前关对应的功能车，便于"回到那一关"再看一遍。
+ function openFleet(from){
+  fleetBack=from||''
+  const at=fleetKeys.indexOf(spec.n)
+  fleetPage=at>=0?at:0
+  sound('tap');change('fleet')
+ }
+ function fleetPanel(y){
+  const n=fleetKeys[fleetPage],v=VEHICLES[n]
+  text('第 '+n+' 关 · '+(fleetPage+1)+' / '+fleetKeys.length,210,y+70,15,'#43647b',null)
+  if(v.demo)vehicle(v.demo,148,y+163,.92)
+  if(v.pair)vehicle(v.pair,272,y+163,.92)
+  if(!v.demo)vehicle({c:'T',n:9,freeze:S.t+2},210,y+163,.92)
+  text(v.title,210,y+246,19,ink,null)
+  text(v.body[0],210,y+276,16,ink,null)
+  text(v.body[1],210,y+300,15,'#43647b',null)
+  if(n===spec.n&&mode==='tour')text('★ 本关到站',210,y+326,13,'#a8641c',null)
+  button(y+371,'上一辆',()=>{fleetPage=(fleetPage+fleetKeys.length-1)%fleetKeys.length;sound('tap');frame()},1,130,146)
+  button(y+371,'下一辆',()=>{fleetPage=(fleetPage+1)%fleetKeys.length;sound('tap');frame()},1,290,146)
+  button(y+433,'返回',()=>change(fleetBack),1)
  }
  function openMap(){mapPage=Math.floor(((mode==='tour'?spec.n:Math.min(100,passed+1))-1)/10);change('map')}
  function stageMap(y){
@@ -2293,6 +2317,7 @@ function start(env){
   button(y+322,'知道了',()=>change(''))
   return
  }
+ if(m==='fleet')return fleetPanel(panel('功能车图鉴',516,()=>change(fleetBack)))
  if(m==='full'){
    const stuck=!E.full(S,limit())
    const y=panel(stuck?'车道暂时锁定':'车位已满',424,null)
@@ -2423,6 +2448,7 @@ function start(env){
    frame()
   }
   if(k==='Escape'&&modal==='comfort')return change('pause')
+  if(k==='Escape'&&modal==='fleet')return change(fleetBack)
   if(k==='Escape'&&modal==='reward'){const m=offer.back;offer=null;return change(m)}
   if(k==='Escape'&&modal==='album')return change(via)
   if(k==='Escape'&&(!modal||modal==='pause')){change(modal?'':'pause');return}
@@ -2433,7 +2459,7 @@ function start(env){
   frame()
  }
  select(mode,true)
- if(typeof window!=='undefined')window.__pxs={snap:()=>({modal,anim:!!anim,waiting,mode,n:spec&&spec.n,left:S&&S.left,t:S&&S.t,park:S&&S.park.slice(),free:limit()-S.park.filter(Boolean).length,extra,passed,raw,assists,bonus,shuffled,nextX:route&&route.length?traffic.laneX(spec,route[0]):null,frontY:grid.front+grid.shift})}
+ if(typeof window!=='undefined')window.__pxs={snap:()=>({modal,anim:!!anim,waiting,mode,n:spec&&spec.n,left:S&&S.left,t:S&&S.t,park:S&&S.park.slice(),free:limit()-S.park.filter(Boolean).length,extra,passed,raw,assists,bonus,shuffled,fleetPage,fleetKeys:fleetKeys.slice(),nextX:route&&route.length?traffic.laneX(spec,route[0]):null,frontY:grid.front+grid.shift})}
 }
 module.exports=start
 ;mods["./play"]=module.exports;}
